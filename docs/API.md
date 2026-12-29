@@ -59,6 +59,7 @@ mapping.
 | `levels.bean` | `bean_lvl` | bean hopper |
 | `levels.waste_bin` | `waste_bin_lvl` | waste bin |
 | `stats.cups`, `stats.shots` | `cup_cnt`, `shot_cnt` | lifetime counters |
+| `care.status` | `care_sts` | bit field. On TK-02 firmware 39, bit 11 is drip tray full and bit 14 is drip tray removed; the other bits are not decoded yet. `brew.status` can read 3 while these are set |
 | `care.clean.*` | `cln_brew`, `cln_desc`, `cln_fltr`, `cln_wb` | `current/max` counters |
 | `drinks.NN`, `eps.NN` | `drink_NN`, `ep_NN` | saved drinks and espresso profiles |
 | `schedules.<day>.on/off` | `sched_<day>_on/off` | auto wake schedule |
