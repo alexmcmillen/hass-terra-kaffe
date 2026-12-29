@@ -48,6 +48,11 @@ class TerraKaffeData:
     raw: dict[str, Any] = field(default_factory=dict)
 
     @property
+    def online(self) -> bool:
+        """False only when the cloud says the machine is not connected."""
+        return self.connection_state in (None, "Connected")
+
+    @property
     def power(self) -> int | None:
         """Power status (0 sleep, 1 awake, 2 waking, 3 going to sleep)."""
         return to_int(self.twin.get("device.status"))
@@ -153,7 +158,7 @@ class TerraKaffeDataUpdateCoordinator(DataUpdateCoordinator[TerraKaffeData]):
         data = self.data
         if data is None:
             raise HomeAssistantError("Machine state is not known yet.")
-        if data.connection_state not in (None, "Connected"):
+        if not data.online:
             raise HomeAssistantError("The machine is offline.")
         if data.power != POWER_AWAKE:
             raise HomeAssistantError(

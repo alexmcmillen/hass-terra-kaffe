@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 
 import pytest
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
@@ -193,20 +194,47 @@ async def test_brew_blocked_when_not_ready(
 
 
 async def test_brew_blocked_when_offline(hass: HomeAssistant, aioclient_mock):
-    await setup_entry(hass, aioclient_mock, connection_state="Disconnected")
-    await hass.services.async_call(
-        "switch",
-        "turn_on",
-        {"entity_id": "switch.kitchen_tk_arm_remote_brewing"},
-        blocking=True,
-    )
+    entry = await setup_entry(hass, aioclient_mock, connection_state="Disconnected")
+    # Armed while online, then the machine dropped off.
+    entry.runtime_data.brew_armed_until = time.monotonic() + 60
     with pytest.raises(HomeAssistantError, match="offline"):
         await hass.services.async_call(
-            "button",
-            "press",
-            {"entity_id": "button.kitchen_tk_brew_morning_latte"},
-            blocking=True,
+            DOMAIN, "brew_recipe", {"recipe": "$53|e1|f115"}, blocking=True
         )
+    assert calls(aioclient_mock, "POST", COMMAND_URL) == []
+
+
+async def test_entities_unavailable_while_offline(hass: HomeAssistant, aioclient_mock):
+    entry = await setup_entry(hass, aioclient_mock)
+    assert hass.states.get("sensor.kitchen_tk_power_status").state == "awake"
+
+    aioclient_mock.clear_requests()
+    mock_cloud(aioclient_mock, connection_state="Disconnected")
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+
+    available = {
+        s.entity_id for s in hass.states.async_all() if s.state != "unavailable"
+    }
+    assert available == {
+        "binary_sensor.kitchen_tk_cloud_connection",
+        "button.kitchen_tk_wake",
+        "button.kitchen_tk_cancel_brew",
+    }
+    assert hass.states.get("binary_sensor.kitchen_tk_cloud_connection").state == "off"
+
+    aioclient_mock.clear_requests()
+    mock_cloud(aioclient_mock)
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.kitchen_tk_power_status").state == "awake"
+
+
+async def test_unknown_connection_state_is_not_offline(
+    hass: HomeAssistant, aioclient_mock
+):
+    await setup_entry(hass, aioclient_mock, connection_state=None)
+    assert hass.states.get("sensor.kitchen_tk_power_status").state == "awake"
 
 
 async def test_wake_sleep_cancel(hass: HomeAssistant, aioclient_mock):
