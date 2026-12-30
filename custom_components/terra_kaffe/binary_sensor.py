@@ -36,6 +36,7 @@ class TerraKaffeBinarySensorDescription(BinarySensorEntityDescription):
     """Describes a Terra Kaffe binary sensor."""
 
     is_on_fn: Callable[[TerraKaffeData], bool | None]
+    requires_connection: bool = True
 
 
 def _connected(data: TerraKaffeData) -> bool | None:
@@ -51,6 +52,7 @@ BINARY_SENSORS: tuple[TerraKaffeBinarySensorDescription, ...] = (
         device_class=BinarySensorDeviceClass.CONNECTIVITY,
         entity_category=EntityCategory.DIAGNOSTIC,
         is_on_fn=_connected,
+        requires_connection=False,
     ),
     TerraKaffeBinarySensorDescription(
         key="brewing",
@@ -139,6 +141,7 @@ class TerraKaffeBinarySensor(TerraKaffeEntity, BinarySensorEntity):
         """Initialize the binary sensor."""
         super().__init__(coordinator, description.key)
         self.entity_description = description
+        self._requires_connection = description.requires_connection
 
     @property
     def is_on(self) -> bool | None:

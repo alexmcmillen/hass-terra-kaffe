@@ -36,6 +36,7 @@ class TerraKaffeWakeButton(TerraKaffeEntity, ButtonEntity):
     """Wakes the machine so it starts heating."""
 
     _attr_translation_key = "wake"
+    _requires_connection = False
 
     def __init__(self, coordinator: TerraKaffeDataUpdateCoordinator) -> None:
         """Initialize the button."""
@@ -64,6 +65,7 @@ class TerraKaffeCancelBrewButton(TerraKaffeEntity, ButtonEntity):
     """Cancels the drink currently being made. Always allowed."""
 
     _attr_translation_key = "cancel_brew"
+    _requires_connection = False
 
     def __init__(self, coordinator: TerraKaffeDataUpdateCoordinator) -> None:
         """Initialize the button."""
