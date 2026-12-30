@@ -20,7 +20,15 @@ from .coordinator import (
     TerraKaffeDataUpdateCoordinator,
 )
 from .entity import TerraKaffeEntity
-from .twin import BREW_BREWING, BREW_ERROR, to_bool
+from .twin import (
+    BREW_BREWING,
+    BREW_ERROR,
+    CARE_DRIP_TRAY_FULL,
+    CARE_DRIP_TRAY_REMOVED,
+    CARE_WASTE_BIN_REMOVED,
+    CARE_WATER_TANK_REMOVED,
+    to_bool,
+)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -61,6 +69,30 @@ BINARY_SENSORS: tuple[TerraKaffeBinarySensorDescription, ...] = (
         is_on_fn=lambda d: (
             None if d.brew_status is None else d.brew_status == BREW_ERROR
         ),
+    ),
+    TerraKaffeBinarySensorDescription(
+        key="drip_tray_full",
+        translation_key="drip_tray_full",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        is_on_fn=lambda d: d.care_flag(CARE_DRIP_TRAY_FULL),
+    ),
+    TerraKaffeBinarySensorDescription(
+        key="drip_tray_removed",
+        translation_key="drip_tray_removed",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        is_on_fn=lambda d: d.care_flag(CARE_DRIP_TRAY_REMOVED),
+    ),
+    TerraKaffeBinarySensorDescription(
+        key="waste_bin_removed",
+        translation_key="waste_bin_removed",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        is_on_fn=lambda d: d.care_flag(CARE_WASTE_BIN_REMOVED),
+    ),
+    TerraKaffeBinarySensorDescription(
+        key="water_tank_removed",
+        translation_key="water_tank_removed",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        is_on_fn=lambda d: d.care_flag(CARE_WATER_TANK_REMOVED),
     ),
     TerraKaffeBinarySensorDescription(
         key="locked",

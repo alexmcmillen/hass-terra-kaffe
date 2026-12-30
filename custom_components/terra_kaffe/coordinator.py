@@ -24,6 +24,10 @@ from .const import (
 )
 from .twin import (
     BREW_IDLE_STATES,
+    CARE_DRIP_TRAY_FULL,
+    CARE_DRIP_TRAY_REMOVED,
+    CARE_WASTE_BIN_REMOVED,
+    CARE_WATER_TANK_REMOVED,
     POWER_AWAKE,
     POWER_GOING_TO_SLEEP,
     POWER_GOING_TO_WAKE,
@@ -61,6 +65,11 @@ class TerraKaffeData:
     def brew_status(self) -> int | None:
         """Brewing status (0 ready ... 5 error)."""
         return to_int(self.twin.get("brew.status"))
+
+    def care_flag(self, flag: int) -> bool | None:
+        """Whether a care.status bit is set, or None if it is not reported."""
+        care = to_int(self.twin.get("care.status"))
+        return None if care is None else bool(care & flag)
 
 
 class TerraKaffeDataUpdateCoordinator(DataUpdateCoordinator[TerraKaffeData]):
@@ -166,6 +175,14 @@ class TerraKaffeDataUpdateCoordinator(DataUpdateCoordinator[TerraKaffeData]):
             )
         if data.brew_status not in BREW_IDLE_STATES:
             raise HomeAssistantError("The machine is busy and cannot start a drink.")
+        if data.care_flag(CARE_DRIP_TRAY_REMOVED):
+            raise HomeAssistantError("The drip tray is not in place.")
+        if data.care_flag(CARE_DRIP_TRAY_FULL):
+            raise HomeAssistantError("The drip tray is full. Empty it first.")
+        if data.care_flag(CARE_WASTE_BIN_REMOVED):
+            raise HomeAssistantError("The waste bin is not in place.")
+        if data.care_flag(CARE_WATER_TANK_REMOVED):
+            raise HomeAssistantError("The water tank is not in place.")
 
     async def async_brew(self, recipe: Recipe) -> None:
         """Start a drink, subject to the safety checks."""

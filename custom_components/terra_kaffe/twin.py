@@ -89,12 +89,22 @@ BREW_BREWING = 1
 BREW_PREWARMUP = 2
 # The app labels 3 "paused", but on TK-02 firmware 39 the machine reports 3
 # after a drink completes and keeps it until the next drink (observed live
-# 2026-11-20: 0 -> 1 while brewing -> 3 when done). It is an idle state.
+# 2026-11-20: 0 -> 1 while brewing -> 3 when done). It also reports 3 while a
+# warning such as a full drip tray is showing, so 3 alone does not mean the
+# machine can brew: check the care flags too.
 BREW_DONE = 3
 BREW_CLEANING = 4
 BREW_ERROR = 5
 # Statuses in which a new drink may be started.
 BREW_IDLE_STATES = frozenset({BREW_READY, BREW_DONE})
+
+# care.status is a bit field. Only bits seen changing on a real machine are
+# named here (TK-02 firmware 39, 2026-12-29); the others are unknown and some
+# are set during normal operation.
+CARE_DRIP_TRAY_FULL = 1 << 11
+CARE_DRIP_TRAY_REMOVED = 1 << 14
+CARE_WASTE_BIN_REMOVED = 1 << 15
+CARE_WATER_TANK_REMOVED = 1 << 21
 
 # The command endpoint rejects drink orders longer than this.
 DRINK_ORDER_MAX_LEN = 90
