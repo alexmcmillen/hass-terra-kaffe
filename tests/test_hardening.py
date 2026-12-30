@@ -380,3 +380,42 @@ async def test_diagnostics_redact_live_twin(hass: HomeAssistant, aioclient_mock)
     ):
         assert f'"{secret}"' not in dump, secret
     assert "pw" not in json.dumps(dict(entry.data))
+
+
+@pytest.mark.parametrize(
+    ("flag", "sensor", "message"),
+    [(1 << 11, "_drip_tray_full", "full"), (1 << 14, "_drip_tray_removed", "place")],
+)
+async def test_drip_tray_blocks_brewing(
+    hass: HomeAssistant, aioclient_mock, flag, sensor, message
+):
+    """brew_sts still reads 3 while the tray is full or out."""
+    from homeassistant.exceptions import HomeAssistantError
+
+    care = LIVE_REPORTED["care_sts"] | flag
+    await setup_entry(
+        hass, aioclient_mock, reported={**LIVE_REPORTED, "care_sts": care}
+    )
+    states = {
+        s.entity_id: s.state
+        for s in hass.states.async_all("binary_sensor")
+        if "_drip_tray_" in s.entity_id
+    }
+    assert len(states) == 2
+    assert [e for e, state in states.items() if state == "on"] == [
+        next(e for e in states if e.endswith(sensor))
+    ]
+    switch = next(s.entity_id for s in hass.states.async_all("switch"))
+    button = next(
+        s.entity_id
+        for s in hass.states.async_all("button")
+        if s.entity_id.endswith("_brew_americano")
+    )
+    await hass.services.async_call(
+        "switch", "turn_on", {"entity_id": switch}, blocking=True
+    )
+    with pytest.raises(HomeAssistantError, match=message):
+        await hass.services.async_call(
+            "button", "press", {"entity_id": button}, blocking=True
+        )
+    assert not calls(aioclient_mock, "POST", COMMAND_URL)
