@@ -5,4 +5,4 @@ pytest-homeassistant-custom-component==0.13.375
 pytest-cov==7.1.0
 # The harness patches habluetooth internals but does not pin it; 10.0.0 removed
 # one and broke every test. Match Home Assistant's own pin for the version above.
-habluetooth==7.1.2
+habluetooth==10.0.1
